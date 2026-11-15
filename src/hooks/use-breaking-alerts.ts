@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Capacitor } from "@capacitor/core";
 import { homeFeedQuery } from "@/lib/ghanafeed.queries";
 
 const STORAGE_KEY = "gf:alerts";
@@ -9,13 +10,79 @@ const SEEN_KEY = "gf:alerts:seen";
 type Permission = "default" | "granted" | "denied" | "unsupported";
 
 /**
+ * True inside the iOS/Android app shell (Capacitor). The web view there has no
+ * `Notification` API, so alerts go through native local notifications instead.
+ */
+function isNativeApp(): boolean {
+  return typeof window !== "undefined" && Capacitor.isNativePlatform();
+}
+
+/** Loaded lazily so the plugin never runs on the server or in a normal browser. */
+async function nativeNotifications() {
+  const { LocalNotifications } = await import("@capacitor/local-notifications");
+  return LocalNotifications;
+}
+
+function toPermission(display: string): Permission {
+  if (display === "granted") return "granted";
+  if (display === "denied") return "denied";
+  return "default";
+}
+
+/** Notification ids must be 32-bit integers; derive a stable one from the tag. */
+function notificationId(tag: string): number {
+  let hash = 0;
+  for (let i = 0; i < tag.length; i++) hash = (hash * 31 + tag.charCodeAt(i)) | 0;
+  return Math.abs(hash) % 2147483647 || 1;
+}
+
+let nativeTapListenerAdded = false;
+
+/** Opens the story when a reader taps a native alert. Registered once per app run. */
+async function ensureNativeTapListener() {
+  if (nativeTapListenerAdded || !isNativeApp()) return;
+  nativeTapListenerAdded = true;
+  try {
+    const ln = await nativeNotifications();
+    await ln.addListener("localNotificationActionPerformed", (event) => {
+      const url = (event.notification.extra as { url?: string } | undefined)?.url;
+      if (url) window.location.assign(url);
+    });
+  } catch {
+    nativeTapListenerAdded = false;
+  }
+}
+
+/**
  * Dispatch a notification using the service worker (required for mobile/PWA),
- * falling back to the standard Notification constructor.
+ * falling back to the standard Notification constructor. Inside the native app
+ * it uses a native local notification.
  */
 export async function sendNotification(
   title: string,
   options?: NotificationOptions & { url?: string }
 ): Promise<boolean> {
+  if (isNativeApp()) {
+    try {
+      const ln = await nativeNotifications();
+      const status = await ln.checkPermissions();
+      if (status.display !== "granted") return false;
+      await ln.schedule({
+        notifications: [
+          {
+            id: notificationId(options?.tag ?? `${title}-${Date.now()}`),
+            title,
+            body: options?.body ?? "",
+            extra: { url: options?.url ?? "/" },
+          },
+        ],
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   if (typeof window === "undefined" || !("Notification" in window)) return false;
   if (Notification.permission !== "granted") return false;
 
@@ -71,6 +138,34 @@ export function useBreakingAlerts() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+
+    if (isNativeApp()) {
+      let cancelled = false;
+      void (async () => {
+        try {
+          const ln = await nativeNotifications();
+          const status = await ln.checkPermissions();
+          if (cancelled) return;
+          const current = toPermission(status.display);
+          setPermission(current);
+          const on = current === "granted" && window.localStorage.getItem(STORAGE_KEY) === "on";
+          setEnabled(on);
+          if (on) void ensureNativeTapListener();
+        } catch {
+          if (!cancelled) setPermission("unsupported");
+        }
+        try {
+          const raw = window.localStorage.getItem(SEEN_KEY);
+          if (raw) seen.current = new Set(JSON.parse(raw) as number[]);
+        } catch {
+          /* ignore malformed cache */
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const supported = "Notification" in window;
     const currentPermission = supported ? (Notification.permission as Permission) : "unsupported";
     setPermission(currentPermission);
@@ -118,6 +213,49 @@ export function useBreakingAlerts() {
 
   const toggle = useCallback(async () => {
     if (typeof window === "undefined") return;
+
+    // Inside the iOS/Android app: use native local notifications.
+    if (isNativeApp()) {
+      try {
+        const ln = await nativeNotifications();
+
+        if (enabled) {
+          setEnabled(false);
+          primed.current = false;
+          window.localStorage.setItem(STORAGE_KEY, "off");
+          toast("Breaking news alerts turned off");
+          return;
+        }
+
+        let status = await ln.checkPermissions();
+        if (status.display === "prompt" || status.display === "prompt-with-rationale") {
+          status = await ln.requestPermissions();
+        }
+        const result = toPermission(status.display);
+        setPermission(result);
+
+        if (result === "granted") {
+          primed.current = false;
+          setEnabled(true);
+          window.localStorage.setItem(STORAGE_KEY, "on");
+          void ensureNativeTapListener();
+          toast.success("Breaking news alerts activated!");
+          void sendNotification("GhanaFeed — Breaking Alerts Active 🔔", {
+            body: "You'll get a notification when a top story breaks while GhanaFeed is open.",
+            tag: "gf-welcome",
+            url: "/",
+          });
+        } else {
+          toast.error(
+            "Notifications are off for GhanaFeed. Turn them on in Settings → Notifications → GhanaFeed.",
+            { duration: 6000 }
+          );
+        }
+      } catch {
+        toast.error("Alerts aren't available on this device right now.");
+      }
+      return;
+    }
 
     if (!("Notification" in window)) {
       toast.info(
