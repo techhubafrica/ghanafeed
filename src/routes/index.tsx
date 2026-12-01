@@ -66,7 +66,7 @@ function HomePage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
       {/* Lead block */}
       <section aria-label="Top stories" className="grid items-start gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8">

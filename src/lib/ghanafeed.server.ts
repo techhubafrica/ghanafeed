@@ -142,7 +142,9 @@ export async function fetchArchive(input: {
   let term: Term | null = null;
 
   if (input.kind === "search") {
-    query = `search=${encodeURIComponent(input.value)}`;
+    // Default WP order is date, so a keyword returns the newest posts that
+    // merely mention it. Relevance puts title matches first.
+    query = `search=${encodeURIComponent(input.value)}&orderby=relevance`;
     term = { id: 0, name: input.value, slug: input.value };
   } else {
     term = await findTerm(input.kind === "category" ? "categories" : "tags", input.value);
@@ -150,9 +152,16 @@ export async function fetchArchive(input: {
     query = input.kind === "category" ? `categories=${term.id}` : `tags=${term.id}`;
   }
 
-  const { data, headers } = await api<any[]>(
-    `posts?${query}&page=${page}&per_page=12&_embed=1&_fields=${LIST_FIELDS}`,
-  );
+  let data: any[];
+  let headers: Headers;
+  try {
+    ({ data, headers } = await api<any[]>(
+      `posts?${query}&page=${page}&per_page=12&_embed=1&_fields=${LIST_FIELDS}`,
+    ));
+  } catch (err) {
+    if (input.kind === "search") return { ...empty, term };
+    throw err;
+  }
 
   return {
     term,

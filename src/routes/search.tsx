@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Search as SearchIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { archiveQuery } from "@/lib/ghanafeed.queries";
 import { FeatureCard } from "@/components/site/ArticleCard";
 
@@ -39,29 +39,35 @@ function SearchPage() {
   const navigate = useNavigate();
   const [value, setValue] = useState(q);
 
+  useEffect(() => {
+    setValue(q);
+  }, [q]);
+
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="font-display text-3xl font-black sm:text-4xl">Search GhanaFeed</h1>
       <form
-        className="mt-5 flex gap-2"
+        className="mt-5 flex w-full min-w-0 gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          navigate({ to: "/search", search: { q: value.trim(), page: 1 } });
+          const next = value.trim();
+          if (!next) return;
+          navigate({ to: "/search", search: { q: next, page: 1 } });
         }}
       >
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
-            autoFocus
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Search stories, people, places…"
-            className="h-12 w-full rounded-sm border border-border bg-surface pl-10 pr-4 text-sm outline-none transition-colors focus:border-gf-gold"
+            placeholder="Search stories…"
+            enterKeyHint="search"
+            className="h-12 w-full min-w-0 rounded-sm border border-border bg-surface pl-10 pr-4 text-base outline-none transition-colors focus:border-gf-gold"
           />
         </div>
         <button
           type="submit"
-          className="h-12 rounded-sm bg-gf-red px-6 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition-opacity hover:opacity-90"
+          className="h-12 shrink-0 rounded-sm bg-gf-red px-4 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition-opacity hover:opacity-90 sm:px-6"
         >
           Search
         </button>
