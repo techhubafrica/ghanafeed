@@ -29,7 +29,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "GhanaFeed — Fearless Journalism" },
       { name: "description", content: SITE_DESCRIPTION },
       { name: "author", content: "GhanaFeed" },
@@ -91,9 +91,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <SplashScreen />
       <MobileGestures>
-        <div className="flex min-h-screen flex-col w-full max-w-full overflow-x-hidden pb-16 lg:pb-0">
+        <div className="flex min-h-screen w-full min-w-0 max-w-full flex-col overflow-x-clip pb-16 lg:pb-0">
           <SiteHeader />
-          <main className="flex-1">
+          <main className="min-w-0 flex-1">
             <Outlet />
           </main>
           <SiteFooter />

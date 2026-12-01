@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Bell, BellRing, Home, LayoutGrid, Search, X } from "lucide-react";
 import { PRIMARY_NAV } from "@/lib/ghanafeed";
@@ -9,7 +9,24 @@ export function MobileTabBar() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const { enabled, permission, toggle } = useBreakingAlerts();
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const covered = window.innerHeight - vv.height - vv.offsetTop;
+      setKeyboardOpen(covered > 120);
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
 
   const itemClass = (active: boolean) =>
     `flex flex-1 flex-col items-center justify-center gap-1 py-2 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] transition-colors ${
@@ -97,7 +114,10 @@ export function MobileTabBar() {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+        aria-hidden={keyboardOpen}
+        className={`fixed inset-x-0 bottom-0 z-40 w-full max-w-full border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden ${
+          keyboardOpen ? "pointer-events-none invisible" : "flex"
+        }`}
       >
         <Link to="/" className={itemClass(pathname === "/")}>
           <Home className="h-5 w-5" />

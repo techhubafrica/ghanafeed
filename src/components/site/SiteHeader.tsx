@@ -53,7 +53,7 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-50">
+    <header className="sticky top-0 z-50 w-full min-w-0 max-w-full overflow-x-clip">
       <div className="h-1 w-full flag-bar" />
 
       {/* Utility strip */}
@@ -84,7 +84,7 @@ export function SiteHeader() {
 
       {/* Masthead */}
       <div className="border-b border-border bg-background py-2.5">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex w-full min-w-0 max-w-7xl items-center gap-4 px-4 sm:px-6">
           <Wordmark />
 
           <nav className="ml-6 hidden flex-1 items-center gap-5 xl:flex">
@@ -113,7 +113,7 @@ export function SiteHeader() {
             )}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <AlertsToggle />
             <button
 
@@ -143,7 +143,7 @@ export function SiteHeader() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search GhanaFeed…"
-                className="h-11 w-full rounded-sm border border-border bg-surface pl-10 pr-4 text-sm outline-none transition-colors focus:border-gf-gold"
+                className="h-11 w-full min-w-0 rounded-sm border border-border bg-surface pl-10 pr-4 text-base outline-none transition-colors focus:border-gf-gold"
               />
             </div>
           </form>

@@ -16,12 +16,12 @@ export function MobileSectionTabs() {
   }, [pathname]);
 
   return (
-    <div className="border-b border-border bg-surface lg:hidden">
-      <div ref={scrollerRef} className="flex items-center gap-1 overflow-x-auto px-3 no-scrollbar">
+    <div className="w-full min-w-0 border-b border-border bg-surface lg:hidden">
+      <div ref={scrollerRef} className="flex w-full min-w-0 items-center gap-1 overflow-x-auto px-3 no-scrollbar">
         {PRIMARY_NAV.map((item) => {
           const isActive = "to" in item ? pathname === "/" : pathname === `/c/${item.slug}`;
           const className =
-            "whitespace-nowrap border-b-2 px-3 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors " +
+            "shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors " +
             (isActive
               ? "border-gf-red text-foreground"
               : "border-transparent text-muted-foreground");
