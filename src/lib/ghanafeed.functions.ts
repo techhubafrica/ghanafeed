@@ -4,11 +4,11 @@ import { fetchArchive, fetchArticle, fetchHome } from "./ghanafeed.server";
 export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () => fetchHome());
 
 export const getArticleBySlug = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => ({ slug: String((data as { slug?: string })?.slug ?? "") }))
+  .validator((data: unknown) => ({ slug: String((data as { slug?: string })?.slug ?? "") }))
   .handler(async ({ data }) => fetchArticle(data.slug));
 
 export const getArchiveFeed = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => {
+  .validator((data: unknown) => {
     const raw = (data ?? {}) as Record<string, unknown>;
     const kind = String(raw.kind ?? "category");
     return {
