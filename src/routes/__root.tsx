@@ -15,6 +15,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SplashScreen } from "@/components/site/SplashScreen";
 import { MobileGestures } from "@/components/site/MobileGestures";
 import { MobileTabBar } from "@/components/site/MobileTabBar";
+import { RouteProgress } from "@/components/site/RouteProgress";
 
 import appCss from "../styles.css?url";
 
@@ -89,6 +90,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <RouteProgress />
       <SplashScreen />
       <MobileGestures>
         <div className="flex min-h-screen w-full min-w-0 max-w-full flex-col overflow-x-clip pb-16 lg:pb-0">

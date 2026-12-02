@@ -432,6 +432,37 @@ a[href*="lovable.dev/projects"] {
   z-index: -9999 !important;
 }
 
+/* ---------- Route progress bar ---------- */
+.gf-route-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 120;
+  height: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.gf-route-progress.is-visible {
+  opacity: 1;
+}
+
+.gf-route-progress > span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--gf-red), var(--gf-gold), var(--gf-green));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--gf-gold) 55%, transparent);
+  transition: transform 0.22s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-route-progress > span {
+    transition: none;
+  }
+}
+
 /* ---------- Splash screen ---------- */
 .gf-splash {
   opacity: 1;
