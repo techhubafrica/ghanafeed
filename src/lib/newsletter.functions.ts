@@ -6,7 +6,7 @@ const subscribeSchema = z.object({
 });
 
 export const subscribeToNewsletter = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => subscribeSchema.parse(data))
+  .validator((data: unknown) => subscribeSchema.parse(data))
   .handler(async ({ data }) => {
     const { subscribeEmail } = await import("./newsletter.server");
     return subscribeEmail(data.email);
